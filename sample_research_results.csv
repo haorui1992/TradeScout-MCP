@@ -1,0 +1,10 @@
+﻿Lead ID,Country,Business Type,Match Score,Lead Tier,Main Products (Anonymized),Contact Info
+Example A1,Germany,End Factory / Manufacturer,9,A-High Priority,Shredders; recycling plants; conveying and separation systems for plastics; RDF and biomass,Not specified
+Example A2,Austria,End Factory / Manufacturer,10,A-High Priority,Plastic recycling machinery and systems for rPET and polyolefin processing,Not specified
+Example A3,Austria,End Factory / Manufacturer,9,A-High Priority,Machinery for woven plastic sacks; PET recycling and compounding; closed-loop packaging lines,Not specified
+Example A4,Germany,End Factory / Manufacturer,10,A-High Priority,Complete plastic recycling plants: shredders; granulators; washing; separation and drying lines,Not specified
+Example B1,India,Trader / Importer,6,B-Medium,B2B portal and sourcing platform for plastics machinery and recycled polymers,Not specified
+Example B2,France,Trader / Importer,6,B-Medium,Online marketplace for used industrial equipment including plastic and rubber machinery,Not specified
+Example C1,Austria,End Factory / Manufacturer,4,C-Low / Skip,Extrusion lines for plastic film; sheet; coating and laminating,Not specified
+Example C2,Sweden,Irrelevant / Unclear,1,C-Low / Skip,Furniture and home accessories,Not specified
+Example C3,United States,Irrelevant / Unclear,1,C-Low / Skip,Coffee beverages; food and retail merchandise,Not specified

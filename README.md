@@ -57,7 +57,7 @@ python scout.py --company "Nordic Poly Recycling AB" --website example-nordic-re
 
 Windows PowerShell: `$env:SCOUT_PROVIDER="openai-compatible"` etc. See `.env.example` for all variables.
 
-### Sample output / 输出示例
+### Output schema / 输出字段示例
 
 ```json
 {
@@ -75,6 +75,30 @@ Windows PowerShell: `$env:SCOUT_PROVIDER="openai-compatible"` etc. See `.env.exa
   "outreach_draft_en": "Hi [Company Name] team, ... [Your Name]"
 }
 ```
+
+### Real-world sample, anonymized / 真实背调样本（已脱敏）
+
+Nine public companies were run through `scout.py` with `industry_focus = "plastic recycling machinery"`. Company names, websites and product model names are anonymized; **no contact info was invented** — every row returned `Not specified` because no public email/phone/LinkedIn appeared in the fetched homepage text. Full CSV: [`sample_research_results.csv`](sample_research_results.csv).
+
+| Lead ID | Country | Business Type | Score | Tier | Main Products (Anonymized) |
+| --- | --- | --- | :---: | --- | --- |
+| Example A1 | Germany | End Factory / Manufacturer | 9 | A-High Priority | Shredders, recycling plants, conveying & separation systems for plastics, RDF and biomass |
+| Example A2 | Austria | End Factory / Manufacturer | 10 | A-High Priority | Plastic recycling machinery and systems for rPET and polyolefin processing |
+| Example A3 | Austria | End Factory / Manufacturer | 9 | A-High Priority | Machinery for woven plastic sacks, PET recycling and compounding |
+| Example A4 | Germany | End Factory / Manufacturer | 10 | A-High Priority | Complete plastic recycling plants: shredders, granulators, washing, separation and drying lines |
+| Example B1 | India | Trader / Importer | 6 | B-Medium | B2B portal and sourcing platform for plastics machinery and recycled polymers |
+| Example B2 | France | Trader / Importer | 6 | B-Medium | Online marketplace for used industrial equipment incl. plastic & rubber machinery |
+| Example C1 | Austria | End Factory / Manufacturer | 4 | C-Low / Skip | Extrusion lines for plastic film, sheet, coating and laminating |
+| Example C2 | Sweden | Irrelevant / Unclear | 1 | C-Low / Skip | Furniture and home accessories |
+| Example C3 | United States | Irrelevant / Unclear | 1 | C-Low / Skip | Coffee beverages, food and retail merchandise |
+
+Sample generated cold email draft (from Example A1, anonymized):
+
+> Subject: Optimizing your plastic recycling lines
+>
+> Hi [Name], I came across your company and saw your focus on shredding and recycling systems for plastics. We specialize in [specific related technology] that complements your existing shredding and separation lines. Would a short call next week be useful to explore how we can support your projects?
+>
+> Best regards, [Your Name]
 
 ---
 
@@ -120,6 +144,7 @@ TradeScout-MCP/
 ├── scout.py               # Core engine + CLI (single & CSV batch)
 ├── mcp_server.py          # MCP tools for AI Agents
 ├── sample_input.csv       # Anonymized sample lead list (replace with your own)
+├── sample_research_results.csv  # Real anonymized A/B/C research output
 ├── .env.example           # Environment variable template
 └── LICENSE                # MIT
 ```
@@ -132,6 +157,8 @@ TradeScout-MCP/
 - [x] JSON structured extraction + score/tier consistency
 - [x] Verified public contacts only (anti-hallucination)
 - [x] CLI single / CSV batch / JSON output + MCP Server
+- [x] Gemini + any OpenAI-compatible backend (Agnes / OpenRouter / DeepSeek / OpenAI)
+- [x] Real anonymized A/B/C benchmark sample
 - [ ] Industry-specific scoring rule packs (machinery, auto parts, hardware, chemicals)
 - [ ] Hosted API & no-API-key cloud version
 - [ ] Airtable / Google Sheets one-click templates
