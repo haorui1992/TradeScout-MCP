@@ -1,0 +1,143 @@
+# TradeScout-MCP
+
+**An open-source AI lead research & scoring backend for B2B exporters — works as a CLI, n8n/Make.com node, and MCP Server for AI Agents.**
+
+> 专为外贸 B2B 打造的开源 AI 买家背调与评分底座：抓官网、搜索兜底、结构化提取、1–10 分评级、生成合规开发信草稿。既能命令行批量跑，也能让 Claude / Cursor / Gemini 直接调用。
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![MCP Ready](https://img.shields.io/badge/MCP-Ready-purple.svg)](https://modelcontextprotocol.io/)
+⭐ **If this saves you hours of manual lead research, star this repo — it helps more exporters find it.**
+
+---
+
+## Why this exists / 为什么做这个
+
+Most B2B exporters still research overseas buyers by hand: open website → guess if they are a factory or trader → copy emails → write cold emails from scratch. TradeScout turns that into one reproducible, AI-callable step.
+
+大多数外贸人背调客户靠手动：开官网、判断工厂还是贸易商、抄邮箱、憋开发信。TradeScout 把这一整套变成一条可复用的命令，也变成 AI Agent 的一个工具。
+
+**Anti-hallucination by design / 防幻觉设计**
+- Only analyzes public website text + public search snippets — no invented company facts.
+- Every returned email / phone / LinkedIn URL is **verified against the fetched context**; anything not literally present is dropped.
+- `match_score` (1–10) and `lead_tier` are always consistent; no evidence → score 1.
+- Cold email drafts avoid superlatives and leave `[Your Name]` for you to sign.
+
+---
+
+## Quick Start (3 steps) / 三步启动
+
+```bash
+# 1. Clone & install
+git clone https://github.com/<your-username>/TradeScout-MCP.git
+cd TradeScout-MCP
+pip install -r requirements.txt
+
+# 2. Set a free Gemini API key (https://aistudio.google.com/apikey)
+export GEMINI_API_KEY="your_key_here"     # Windows PowerShell: $env:GEMINI_API_KEY="your_key_here"
+
+# 3. Run a single lead, or batch a CSV
+python scout.py --company "Nordic Poly Recycling AB" --website example-nordic-recycling.com --country Sweden --industry "plastic recycling machinery"
+python scout.py --input sample_input.csv --output researched_leads.csv
+```
+
+Optional: `--format json` for n8n / Make.com / scripts, `--raw-text "..."` to analyze text you already have, `--delay 2` to slow down batches, `--model gemini-2.5-flash` to change model.
+
+### Sample output / 输出示例
+
+```json
+{
+  "company_name": "Example Plastics GmbH",
+  "website": "https://example.com",
+  "country": "Germany",
+  "industry_focus": "plastic recycling machinery",
+  "sources": "website, search_fallback",
+  "model": "gemini-2.5-flash",
+  "business_type": "End Factory / Manufacturer",
+  "main_products": "Post-industrial PP/PE film recycling and pelletizing",
+  "match_score": 9,
+  "lead_tier": "A-High Priority",
+  "contact_info": "info@example.com; +49 123 456789",
+  "outreach_draft_en": "Hi [Company Name] team, ... [Your Name]"
+}
+```
+
+---
+
+## Connect to AI Agents (MCP) / 接入 AI 智能体
+
+This is the core interface: once wired, Claude / Cursor / Gemini can call `analyze_b2b_buyer` directly inside a conversation.
+
+```bash
+export GEMINI_API_KEY="your_key_here"
+python mcp_server.py
+```
+
+**Claude Desktop / Cursor (`mcp.json`)**
+
+```json
+{
+  "mcpServers": {
+    "tradescout": {
+      "command": "python",
+      "args": ["D:/path/to/TradeScout-MCP/mcp_server.py"],
+      "env": { "GEMINI_API_KEY": "your_key_here" }
+    }
+  }
+}
+```
+
+Available tools:
+| Tool | Use case |
+| --- | --- |
+| `analyze_b2b_buyer` | Give company name + website + country → full report |
+| `analyze_b2b_buyer_from_text` | Give public text you already collected → full report without fetching |
+
+**n8n / Make.com**: run `python scout.py --input leads.csv --output researched.json --format json` in an Execute Command / Run Script node, then map `lead_tier` and `contact_info` into Airtable or Google Sheets.
+
+---
+
+## What's inside / 项目结构
+
+```text
+TradeScout-MCP/
+├── README.md              # Bilingual docs & quick start
+├── requirements.txt       # Dependencies
+├── scout.py               # Core engine + CLI (single & CSV batch)
+├── mcp_server.py          # MCP tools for AI Agents
+├── sample_input.csv       # Anonymized sample lead list (replace with your own)
+├── .env.example           # Environment variable template
+└── LICENSE                # MIT
+```
+
+---
+
+## Roadmap
+
+- [x] Website fetch + DuckDuckGo snippet fallback
+- [x] JSON structured extraction + score/tier consistency
+- [x] Verified public contacts only (anti-hallucination)
+- [x] CLI single / CSV batch / JSON output + MCP Server
+- [ ] Industry-specific scoring rule packs (machinery, auto parts, hardware, chemicals)
+- [ ] Hosted API & no-API-key cloud version
+- [ ] Airtable / Google Sheets one-click templates
+
+## Compliance & disclaimer / 合规说明
+
+Only reads publicly accessible website pages and public search snippets. Respect target sites' terms and robots policies, and follow applicable data-protection rules (e.g. GDPR) when storing or contacting leads. The generated email draft is a starting point — review it before sending.
+
+---
+
+## 不想自己配服务器和 API？/ Need a managed setup?
+
+开源版永久免费，适合自己动手跑。**如果你或你的团队想直接上手用：**
+
+- ☁️ **云端托管版 / 免配 API 版**（按月订阅或按条数计费）
+- 🛠️ **代部署服务**（帮你在 VPS / 1Panel / 阿里云部署好，接通 Airtable + Make.com / n8n）
+- 📦 **行业定制评分规则包**（机械制造、汽配、五金、化工等）
+
+欢迎提 Issue 或在 GitHub Profile 联系我，也欢迎 PR 新的行业规则包。
+
+---
+
+**Built for exporters who would rather sell than copy-paste emails.** ⭐ Star to support the project.
