@@ -25,7 +25,10 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+DEFAULT_PROVIDER = os.getenv("SCOUT_PROVIDER", "gemini").strip().lower()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+OPENAI_MODEL = os.getenv("OPENAI_MODEL", "agnes-3.0-flash")
+DEFAULT_MODEL = OPENAI_MODEL if DEFAULT_PROVIDER == "openai-compatible" else GEMINI_MODEL
 USER_AGENT = "Mozilla/5.0 (compatible; TradeScout-MCP/0.1; +https://github.com/)"
 REQUEST_TIMEOUT = 12
 MAX_CONTEXT_CHARS = 4000
@@ -43,19 +46,72 @@ LINKEDIN_RE = re.compile(r"https?://(?:www\.)?linkedin\.com/[^\s,;\"'<>]+", re.I
 PHONE_RE = re.compile(r"(?:\+\d{1,3}[\s\-().]?)?(?:\d[\s\-().]?){7,15}\d")
 
 
-def get_client() -> Any:
-    """Lazily create the Gemini client so importing this module never requires a key."""
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        raise RuntimeError(
-            "GEMINI_API_KEY is not set. Export it or copy .env.example -> .env "
-            "and load it before running TradeScout."
+class _GeminiBackend:
+    """Default backend: Google Gemini (free tier available)."""
+
+    def __init__(self, api_key: str):
+        try:
+            from google import genai
+        except ImportError as exc:
+            raise RuntimeError("google-genai is missing. Run: pip install -r requirements.txt") from exc
+        self.client = genai.Client(api_key=api_key)
+
+    def generate_json(self, prompt: str, model: str) -> str:
+        response = self.client.models.generate_content(
+            model=model,
+            contents=prompt,
+            config={"response_mime_type": "application/json", "temperature": 0.1},
         )
-    try:
-        from google import genai
-    except ImportError as exc:
-        raise RuntimeError("google-genai is missing. Run: pip install -r requirements.txt") from exc
-    return genai.Client(api_key=api_key)
+        return response.text
+
+
+class _OpenAICompatibleBackend:
+    """Optional backend: Agnes AI / OpenRouter / DeepSeek / OpenAI / local Ollama."""
+
+    def __init__(self, api_key: str, base_url: str):
+        try:
+            from openai import OpenAI
+        except ImportError as exc:
+            raise RuntimeError("openai is missing. Run: pip install -r requirements.txt") from exc
+        self.client = OpenAI(api_key=api_key, base_url=base_url)
+
+    def generate_json(self, prompt: str, model: str) -> str:
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.1,
+        }
+        try:
+            response = self.client.chat.completions.create(
+                response_format={"type": "json_object"}, **kwargs
+            )
+        except Exception:  # noqa: BLE001 - some compatible endpoints reject response_format
+            response = self.client.chat.completions.create(**kwargs)
+        return response.choices[0].message.content or ""
+
+
+def get_client() -> Any:
+    """Lazily create an LLM backend so importing this module never requires a key."""
+    provider = os.getenv("SCOUT_PROVIDER", "gemini").strip().lower()
+    if provider == "openai-compatible":
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            raise RuntimeError(
+                "OPENAI_API_KEY is not set (SCOUT_PROVIDER=openai-compatible). See .env.example."
+            )
+        base_url = os.getenv("OPENAI_BASE_URL", "https://apihub.agnes-ai.com/v1")
+        return _OpenAICompatibleBackend(api_key, base_url)
+    if provider == "gemini":
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError(
+                "GEMINI_API_KEY is not set. Export it or set SCOUT_PROVIDER=openai-compatible "
+                "with OPENAI_API_KEY / OPENAI_BASE_URL. See .env.example."
+            )
+        return _GeminiBackend(api_key)
+    raise RuntimeError(
+        f"Unsupported SCOUT_PROVIDER: {provider!r} (use 'gemini' or 'openai-compatible')"
+    )
 
 
 def _normalize_url(url: str) -> str:
@@ -83,7 +139,13 @@ def _fetch_url(url: str) -> tuple[str, str]:
         soup = BeautifulSoup(res.text, "html.parser")
         for tag in soup(["script", "style", "nav", "footer", "noscript", "svg", "iframe"]):
             tag.decompose()
+        title = soup.title.get_text(" ", strip=True) if soup.title else ""
+        meta = soup.find("meta", attrs={"name": "description"})
+        description = (meta.get("content") or "").strip() if meta else ""
+        header = " ".join(part for part in (title, description) if part)
         text = " ".join(soup.get_text(" ").split())
+        if header:
+            text = header + " — " + text
         if len(text) < 50:
             return "", "Insufficient website text"
         return text[:MAX_CONTEXT_CHARS], ""
@@ -263,19 +325,16 @@ def research_lead(
 
     prompt = build_prompt(company_name, website, country, industry_focus, context)
     client = get_client()
-    response = client.models.generate_content(
-        model=model or DEFAULT_MODEL,
-        contents=prompt,
-        config={"response_mime_type": "application/json", "temperature": 0.1},
-    )
-    result = sanitize_result(_parse_json_response(response.text), context, sources)
+    selected_model = model or DEFAULT_MODEL
+    result_text = client.generate_json(prompt, selected_model)
+    result = sanitize_result(_parse_json_response(result_text), context, sources)
     return {
         "company_name": company_name,
         "website": website,
         "country": country,
         "industry_focus": industry_focus,
         "sources": ", ".join(sources),
-        "model": model or DEFAULT_MODEL,
+        "model": selected_model,
         **result,
     }
 

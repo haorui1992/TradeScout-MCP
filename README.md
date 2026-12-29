@@ -43,6 +43,20 @@ python scout.py --input sample_input.csv --output researched_leads.csv
 
 Optional: `--format json` for n8n / Make.com / scripts, `--raw-text "..."` to analyze text you already have, `--delay 2` to slow down batches, `--model gemini-2.5-flash` to change model.
 
+### Prefer another model? / 换用其他模型
+
+Set `SCOUT_PROVIDER=openai-compatible` to use any OpenAI-compatible endpoint — Agnes AI (free tier), OpenRouter, DeepSeek, OpenAI, or a local Ollama server:
+
+```bash
+export SCOUT_PROVIDER=openai-compatible
+export OPENAI_API_KEY="your_key_here"
+export OPENAI_BASE_URL="https://apihub.agnes-ai.com/v1"   # example: Agnes AI
+export OPENAI_MODEL="agnes-3.0-flash"                     # example: free tier
+python scout.py --company "Nordic Poly Recycling AB" --website example-nordic-recycling.com --country Sweden
+```
+
+Windows PowerShell: `$env:SCOUT_PROVIDER="openai-compatible"` etc. See `.env.example` for all variables.
+
 ### Sample output / 输出示例
 
 ```json
